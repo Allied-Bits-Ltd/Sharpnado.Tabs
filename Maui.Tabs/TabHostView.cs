@@ -64,6 +64,12 @@ public partial class TabHostView : ContentView
         typeof(TabHostView),
         10f);
 
+    public static readonly BindableProperty UseMauiTapGestureProperty = BindableProperty.Create(
+        nameof(UseMauiTapGesture),
+        typeof(bool),
+        typeof(TabHostView),
+        false);
+
     public static readonly BindableProperty SegmentedHasSeparatorProperty = BindableProperty.Create(
         nameof(SegmentedHasSeparator),
         typeof(bool),
@@ -197,6 +203,12 @@ public partial class TabHostView : ContentView
     {
         get => (ObservableCollection<TabItem>)GetValue(TabsProperty);
         set => SetValue(TabsProperty, value);
+    }
+
+    public bool UseMauiTapGesture
+    {
+        get => (bool)GetValue(UseMauiTapGestureProperty);
+        set => SetValue(UseMauiTapGestureProperty, value);
     }
 
     public bool IsSegmented
@@ -334,12 +346,21 @@ public partial class TabHostView : ContentView
             return;
         }
 
-        tabItem.GestureRecognizers.Add(
-            new TapGestureRecognizer
-            {
-                Command = TabItemTappedCommand,
-                CommandParameter = tabItem,
-            });
+        if (UseMauiTapGesture || DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            tabItem.GestureRecognizers.Add(
+                new TapGestureRecognizer
+                {
+                    Command = TabItemTappedCommand,
+                    CommandParameter = tabItem,
+                });
+        }
+        else
+        {
+            TouchEffect.SetColor(tabItem, tabItem.SelectedTabColor);
+            Commands.SetTap(tabItem, TabItemTappedCommand);
+            Commands.SetTapParameter(tabItem, tabItem);
+        }
     }
 
     private void OnChildAdded(TabItem tabItem, int index)
@@ -360,7 +381,7 @@ public partial class TabHostView : ContentView
                 tabIndexInGrid,
                 new ColumnDefinition
                 {
-                    Width = TabType == TabType.Fixed ? GridLength.Star : GridLength.Auto,
+                    Width = ((TabType == TabType.Fixed) && ((tabItem is not TabButton tabButton) || tabButton.ExpandToTabSize)) ? GridLength.Star : GridLength.Auto,
                 });
 
             if (TabType == TabType.Scrollable)
@@ -389,7 +410,7 @@ public partial class TabHostView : ContentView
                 tabIndexInGrid,
                 new RowDefinition
                 {
-                    Height = TabType == TabType.Fixed ? GridLength.Star : GridLength.Auto,
+                    Height = ((TabType == TabType.Fixed) && ((tabItem is not TabButton tabButton) || tabButton.ExpandToTabSize)) ? GridLength.Star : GridLength.Auto,
                 });
 
             if (TabType == TabType.Scrollable)
@@ -657,9 +678,30 @@ public partial class TabHostView : ContentView
     private void OnTabItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         var tabItem = (TabItem)sender!;
+        if (e.PropertyName == "ExpandToTabSize" && tabItem is TabButton tabButton)
+        {
+            UpdateTabButtonSize(tabButton);
+        }
+        else
         if (e.PropertyName == nameof(IsVisible))
         {
             UpdateTabVisibility(tabItem);
+        }
+    }
+
+    private void UpdateTabButtonSize(TabButton tabItem)
+    {
+        if (Orientation == OrientationType.Horizontal)
+        {
+            int columnIndex = Grid.GetColumn(tabItem);
+            ColumnDefinition columnDefinition = _grid.ColumnDefinitions[columnIndex];
+            columnDefinition.Width = tabItem.IsVisible ? (tabItem.ExpandToTabSize ? GridLength.Star : GridLength.Auto) : 0;
+        }
+        else
+        {
+            int rowIndex = Grid.GetRow(tabItem);
+            RowDefinition rowDefinition = _grid.RowDefinitions[rowIndex];
+            rowDefinition.Height = tabItem.IsVisible ? (tabItem.ExpandToTabSize ? GridLength.Star : GridLength.Auto) : 0;
         }
     }
 
