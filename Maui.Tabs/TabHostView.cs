@@ -346,7 +346,7 @@ public partial class TabHostView : ContentView
             return;
         }
 
-        if (UseMauiTapGesture || DeviceInfo.Platform == DevicePlatform.WinUI)
+        if (UseMauiTapGesture)
         {
             tabItem.GestureRecognizers.Add(
                 new TapGestureRecognizer
@@ -357,9 +357,9 @@ public partial class TabHostView : ContentView
         }
         else
         {
-            TouchEffect.SetColor(tabItem, tabItem.SelectedTabColor);
+            /*TouchEffect.SetColor(tabItem, tabItem.SelectedTabColor);
             Commands.SetTap(tabItem, TabItemTappedCommand);
-            Commands.SetTapParameter(tabItem, tabItem);
+            Commands.SetTapParameter(tabItem, tabItem);*/
         }
     }
 
